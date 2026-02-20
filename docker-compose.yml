@@ -1,0 +1,29 @@
+version: '3.3'
+services:
+  db:
+    image: couchbase/server:6.6.0
+    command:
+      - /bin/bash
+      - -c
+      - "/usr/sbin/runsvdir-start &
+        (
+        ok=1; \
+        while [ $$ok != 0 ]; do \
+          sleep 10; \
+          echo 'Couchbase is starting...'; \
+          curl --connect-timeout 1 -s  http://127.0.0.1:8091 > /dev/null; \
+          ok=$$?; \
+        done
+        ) &&
+        (
+        couchbase-cli cluster-init -c 127.0.0.1 --cluster-username test --cluster-password test123 --cluster-name couchbase --cluster-ramsize 1024 --cluster-index-ramsize 256 --services data,index,query,fts --index-storage-setting default &&
+        couchbase-cli bucket-create -c 127.0.0.1:8091 -u test -p test123 --bucket=test --bucket-type=couchbase --bucket-ramsize=256 &&
+        couchbase-cli user-manage -c 127.0.0.1 -u test -p test123 --set --rbac-username test --rbac-password test123 --roles admin --auth-domain local
+        ) &&
+        tail -f /opt/couchbase/var/lib/couchbase/logs/couchdb.log"
+    ports:
+    - 8091:8091
+    - 8092:8092
+    - 8093:8093
+    - 8094:8094
+    - 11210:11210
